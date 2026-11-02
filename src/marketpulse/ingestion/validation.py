@@ -10,6 +10,10 @@ exactly the category these checks are not. Implementing them here, as plain
 functions raising the already-defined
 :class:`~marketpulse.core.errors.DataQualityError`, avoids guessing at a
 Phase 2 expectations API with no Phase 2 design yet to anchor it.
+
+The schema and business key checked against come from
+:mod:`marketpulse.contracts.market_prices`, the single source of truth for
+this dataset's contract -- see docs/data-contracts/market_prices.md.
 """
 
 from __future__ import annotations
@@ -19,30 +23,18 @@ from typing import Final
 
 import polars as pl
 
+from marketpulse.contracts.market_prices import BUSINESS_KEY, NULLABLE_COLUMNS, SCHEMA
 from marketpulse.core.errors import DataQualityError
 
 __all__ = ["validate_bars"]
 
 _EARLIEST_SANE_DATE: Final = dt.date(1990, 1, 1)
 
-_EXPECTED_SCHEMA: Final[dict[str, pl.DataType]] = {
-    "symbol": pl.String(),
-    "trade_date": pl.Date(),
-    "open": pl.Float64(),
-    "high": pl.Float64(),
-    "low": pl.Float64(),
-    "close": pl.Float64(),
-    "volume": pl.Int64(),
-    "adj_close": pl.Float64(),
-    "source_system": pl.String(),
-    "ingestion_timestamp": pl.Datetime("us", "UTC"),
-}
+_EXPECTED_SCHEMA: Final = SCHEMA
 
-_BUSINESS_KEY: Final = ("symbol", "trade_date")
+_BUSINESS_KEY: Final = BUSINESS_KEY
 
-# adj_close is the one column Yahoo legitimately omits for some symbol/date
-# combinations; every other column must always be populated.
-_NOT_NULLABLE: Final = tuple(col for col in _EXPECTED_SCHEMA if col != "adj_close")
+_NOT_NULLABLE: Final = tuple(col for col in _EXPECTED_SCHEMA if col not in NULLABLE_COLUMNS)
 
 
 def _check_schema(frame: pl.DataFrame, symbol: str) -> None:

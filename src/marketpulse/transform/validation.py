@@ -19,11 +19,17 @@ predicate below is resolved to a definite boolean (via ``fill_null`` or an
 explicit ``is_null`` check) before it is used to split the frame, and
 ``split`` asserts the conservation invariant by construction rather than
 trusting each predicate to have gotten it right.
+
+The business key checked by :func:`_duplicate_business_key` comes from
+:mod:`marketpulse.contracts.bronze_market_prices`, the single source of truth
+for this dataset's contract.
 """
 
 from __future__ import annotations
 
 import polars as pl
+
+from marketpulse.contracts.bronze_market_prices import BUSINESS_KEY
 
 __all__ = ["split"]
 
@@ -41,7 +47,7 @@ def _duplicate_business_key() -> pl.Expr:
     for the same symbol are indistinguishable from each other and are
     correctly flagged as duplicates of one another.
     """
-    return pl.struct("symbol", "trade_date").is_duplicated()
+    return pl.struct(*BUSINESS_KEY).is_duplicated()
 
 
 def _missing_timestamp() -> pl.Expr:

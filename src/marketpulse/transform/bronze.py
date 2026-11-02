@@ -10,6 +10,11 @@ Standardizing column *names* is mostly enforcement rather than active
 renaming today: Yahoo's raw column names (src/marketpulse/ingestion/yahoo.py)
 are already the canonical ones this module expects. The schema check below is
 what would catch a future source whose native names differ.
+
+The Raw schema checked against, and the record-hash column set, come from
+:mod:`marketpulse.contracts.market_prices` and
+:mod:`marketpulse.contracts.bronze_market_prices` -- the single source of
+truth for these contracts, matching docs/data-contracts/market_prices.md.
 """
 
 from __future__ import annotations
@@ -19,6 +24,8 @@ from typing import Final
 
 import polars as pl
 
+from marketpulse.contracts.bronze_market_prices import RECORD_HASH_COLUMNS
+from marketpulse.contracts.market_prices import SCHEMA
 from marketpulse.core.errors import DataQualityError
 from marketpulse.core.logging import get_logger
 
@@ -26,37 +33,9 @@ __all__ = ["standardize"]
 
 _log = get_logger(__name__)
 
-# Matches docs/data-contracts/market_prices.md exactly: this is the schema
-# Raw promises to deliver, and the gate Bronze enforces before deriving
-# anything from it.
-_EXPECTED_RAW_SCHEMA: Final[dict[str, pl.DataType]] = {
-    "symbol": pl.String(),
-    "trade_date": pl.Date(),
-    "open": pl.Float64(),
-    "high": pl.Float64(),
-    "low": pl.Float64(),
-    "close": pl.Float64(),
-    "volume": pl.Int64(),
-    "adj_close": pl.Float64(),
-    "source_system": pl.String(),
-    "ingestion_timestamp": pl.Datetime("us", "UTC"),
-}
+_EXPECTED_RAW_SCHEMA: Final = SCHEMA
 
-# The business key plus every value column -- deliberately excludes every
-# metadata column (ingestion_timestamp, source_system) so that re-running
-# Bronze over unchanged source values reproduces the same hash regardless of
-# when it ran. This is an idempotency / future-change-detection signal, not a
-# row-identity key: (symbol, trade_date) remains what identifies a row.
-_RECORD_HASH_COLUMNS: Final[tuple[str, ...]] = (
-    "symbol",
-    "trade_date",
-    "open",
-    "high",
-    "low",
-    "close",
-    "volume",
-    "adj_close",
-)
+_RECORD_HASH_COLUMNS: Final = RECORD_HASH_COLUMNS
 
 
 def _check_raw_schema(frame: pl.DataFrame, *, source: str) -> None:
