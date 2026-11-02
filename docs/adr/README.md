@@ -17,6 +17,7 @@ answer should be a document rather than an archaeology exercise through
 | [0002](0002-polars-duckdb-for-local-development.md) | Why Polars and DuckDB for local development? | Accepted | 2026-10-26 |
 | [0003](0003-why-yahoo-finance-for-initial-ingestion.md) | Why Yahoo Finance's chart endpoint for initial ingestion? | Accepted | 2026-10-27 |
 | [0004](0004-raw-vs-bronze-responsibilities.md) | Raw vs Bronze responsibilities | Accepted | 2026-11-01 |
+| [0005](0005-bronze-vintages-silver-current-state.md) | Bronze stores append-only vintages; Silver resolves current state | Proposed | 2026-11-02 |
 
 ## What warrants an ADR
 
